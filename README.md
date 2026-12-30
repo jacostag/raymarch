@@ -1,7 +1,8 @@
 <p align="center">
   <img src="assets/icons/eye_dark.png" width="64" alt="Raymarch in dark">&nbsp;
   <img src="assets/icons/eye_green.png" width="64" alt="Raymarch in green">&nbsp;
-  <img src="assets/icons/eye_crimson.png" width="64" alt="Raymarch in crimson">
+  <img src="assets/icons/eye_crimson.png" width="64" alt="Raymarch in crimson">&nbsp;
+  <img src="assets/icons/eye_catppuccin_mocha.png" width="64" alt="Raymarch in Catppuccin Mocha">
 </p>
 <h1 align="center">Raymarch in Blood</h1>
 <p align="center">A keyboard launcher for Linux and macOS.</p>
@@ -235,8 +236,13 @@ max_results = 8
   browse all indexed items. Set `enabled = false` in `[extensions.files]`,
   `[extensions.symbols]` or `[extensions.calculator]` to disable that feature.
 - `[commands] disabled` and `[buried] commands` accept command IDs.
-  `[buried] apps` takes app names. Theme keys include `background`,
+  `[buried] apps` takes app names. Theme keys include `theme`, `background`,
   `foreground`, `dimmed`, `selection`, `border` and `accent`.
+  Set `theme = "catppuccin-mocha"` for the [Catppuccin Mocha](https://github.com/catppuccin/palette)
+  palette (default accent `mauve`, explicit hex keys override). With that
+  theme, `accent` also accepts `rosewater`, `flamingo`, `pink`, `mauve`, `red`,
+  `maroon`, `peach`, `yellow`, `green`, `teal`, `sky`, `sapphire`, `blue` or
+  `lavender` (case-insensitive).
 - Usage, alias edits, pins, hidden items and bookmarks go in
   `$XDG_DATA_HOME/raymarch/portable.json` (normally under `~/.local/share`).
   A new profile starts with supported web links from a neighboring

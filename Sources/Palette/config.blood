@@ -72,6 +72,7 @@ priv struct Config {
     link_aliases: bool = true
     placeholder: str = "Search apps and commands"
     top_offset: u64 = 137
+    center: bool = false
     eye: bool = true
     show_icons: bool = true
     colors: Colors = Colors {}
@@ -130,6 +131,39 @@ priv fn hex_number(s: str) -> Option<u32> {
         else { return .None }
     }
     .Some(n)
+}
+
+priv const MOCHA_ACCENTS: str = "rosewater, flamingo, pink, mauve, red, maroon, peach, yellow, green, teal, sky, sapphire, blue, lavender"
+
+priv fn mocha_accent(name: str) -> Option<u32> {
+    match name {
+        "rosewater" => .Some(0xf5e0dc)
+        "flamingo" => .Some(0xf2cdcd)
+        "pink" => .Some(0xf5c2e7)
+        "mauve" => .Some(0xcba6f7)
+        "red" => .Some(0xf38ba8)
+        "maroon" => .Some(0xeba0ac)
+        "peach" => .Some(0xfab387)
+        "yellow" => .Some(0xf9e2af)
+        "green" => .Some(0xa6e3a1)
+        "teal" => .Some(0x94e2d5)
+        "sky" => .Some(0x89dceb)
+        "sapphire" => .Some(0x74c7ec)
+        "blue" => .Some(0x89b4fa)
+        "lavender" => .Some(0xb4befe)
+        _ => .None
+    }
+}
+
+priv fn theme_colors(name: str) -> Colors fails { Problem } {
+    match name {
+        "default" => Colors {}
+        "catppuccin-mocha" => Colors {
+            bg: 0x1e1e2e, fg: 0xcdd6f4, muted: 0xa6adc8
+            accent: 0xcba6f7, selection: 0x313244, border: 0x45475a
+        }
+        _ => fail Problem { message: "Unknown theme '$name' (expected default or catppuccin-mocha)" }
+    }
 }
 
 priv fn color(v: toml.Value, key: str, fallback: u32) -> u32 fails { Problem } {
@@ -217,15 +251,30 @@ priv fn parse_config(text: str, paths: Locations) -> Config fails { Problem } {
     let appearance = table(root, "appearance")?
     c.placeholder = setting(appearance, "placeholder", c.placeholder)?
     c.top_offset = number(appearance, "top_offset", 137, 16384)?
+    c.center = flag(appearance, "center", false)?
     c.eye = flag(appearance, "eye", true)?
     c.show_icons = flag(appearance, "show_icons", true)?
+    let theme = std.text.lower(setting(appearance, "theme", "default")?)
+    let base = theme_colors(theme)?
+    let accent_raw = setting(appearance, "accent", "")?
+    let accent = if !accent_raw.is_empty() && !accent_raw.starts_with("#") {
+        if theme != "catppuccin-mocha" {
+            fail Problem { message: "Named accent '$accent_raw' requires theme = \"catppuccin-mocha\" (or use #RRGGBB)" }
+        }
+        let .Some(a) = mocha_accent(std.text.lower(accent_raw)) else {
+            fail Problem { message: "Unknown Catppuccin Mocha accent '$accent_raw' (expected $MOCHA_ACCENTS or #RRGGBB)" }
+        }
+        a
+    } else {
+        color(appearance, "accent", base.accent)?
+    }
     c.colors = Colors {
-        bg: color(appearance, "background", c.colors.bg)?
-        fg: color(appearance, "foreground", c.colors.fg)?
-        muted: color(appearance, "dimmed", c.colors.muted)?
-        accent: color(appearance, "accent", c.colors.accent)?
-        border: color(appearance, "border", c.colors.border)?
-        selection: color(appearance, "selection", c.colors.selection)?
+        bg: color(appearance, "background", base.bg)?
+        fg: color(appearance, "foreground", base.fg)?
+        muted: color(appearance, "dimmed", base.muted)?
+        accent
+        border: color(appearance, "border", base.border)?
+        selection: color(appearance, "selection", base.selection)?
     }
     let extensions = table(root, "extensions")?
     c.calculator = flag(table(extensions, "calculator")?, "enabled", true)?
