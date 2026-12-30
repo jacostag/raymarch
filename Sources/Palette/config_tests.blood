@@ -61,3 +61,24 @@ test "a shared Mac config keeps Linux desktop discovery and accepts per-platform
     let .Ok(empty) = try parse_config("search.paths=[]", paths) else { assert false; return }
     assert empty.app_dirs.is_empty()
 }
+
+test "catppuccin-mocha theme applies defaults, named accents and hex overrides" {
+    let paths = fixtures()
+    let .Ok(mocha) = try parse_config("appearance.theme='Catppuccin-Mocha'", paths) else { assert false; return }
+    assert mocha.colors.bg == 0x1e1e2e && mocha.colors.fg == 0xcdd6f4
+    assert mocha.colors.muted == 0xa6adc8 && mocha.colors.accent == 0xcba6f7
+    assert mocha.colors.selection == 0x313244 && mocha.colors.border == 0x45475a
+
+    let .Ok(blue) = try parse_config("""
+        [appearance]
+        theme = "catppuccin-mocha"
+        accent = "Blue"
+        background = "#11111b"
+        """, paths) else { assert false; return }
+    assert blue.colors.accent == 0x89b4fa && blue.colors.bg == 0x11111b && blue.colors.fg == 0xcdd6f4
+
+    for bad in ["appearance.theme='catppuccin-latte'", "appearance.accent='mauve'",
+                "appearance.theme='catppuccin-mocha'\nappearance.accent='neon'"] {
+        assert (try parse_config(bad, paths)).is_err()
+    }
+}
