@@ -1,7 +1,7 @@
 namespace palette
 
 @derive(Copy, Eq)
-priv enum PluginOutput { Show, Items, Copy, Notify }
+priv enum PluginOutput { Show, Items, Copy, Notify, Hide }
 
 priv struct PluginAction {
     title: str
@@ -22,6 +22,7 @@ priv struct PluginCmd {
     symbol: str = ""
     output: PluginOutput = .Show
     confirm: bool = false
+    hidden: bool = false
     picker: str = ""
     timeout: u64 = 30
     cwd: str = ""
@@ -44,6 +45,7 @@ priv fn parse_output(s: str) -> PluginOutput fails { Problem } {
         "items" => .Items
         "copy" => .Copy
         "notify" => .Notify
+        "hide" => .Hide
         _ => fail Problem { message: "Unsupported plugin output: $s" }
     }
 }
@@ -72,6 +74,7 @@ priv fn parse_plugin_header(file: str, stem: str, text: str) -> Vec<PluginCmd> f
     let top_sym = setting(root, "symbol", "")?
     let top_out = parse_output(setting(root, "output", "show")?)?
     let top_confirm = flag(root, "confirm", false)?
+    let top_hidden = flag(root, "hidden", false)?
     let top_timeout = number(root, "timeout", 30, 300)?
     let top_cwd = setting(root, "cwd", "")?
     let out: Vec<PluginCmd> = []
@@ -97,6 +100,7 @@ priv fn parse_plugin_header(file: str, stem: str, text: str) -> Vec<PluginCmd> f
             symbol: setting(entry.value, "symbol", top_sym)?,
             output,
             confirm: flag(entry.value, "confirm", top_confirm)?,
+            hidden: flag(entry.value, "hidden", top_hidden)?,
             picker,
             timeout: number(entry.value, "timeout", top_timeout, 300)?,
             cwd: setting(entry.value, "cwd", top_cwd)?,
@@ -161,6 +165,7 @@ priv fn discover_plugins(paths: Locations) -> Vec<PluginCmd> needs { std.sys.Env
 priv fn plugin_rows(plugins: Vec<PluginCmd>) -> Vec<Item> {
     let rows: Vec<Item> = []
     for p in plugins {
+        if p.hidden { continue }
         let row = indexed(Item {
             kind: .Command, id: p.id.clone(), title: p.name.clone(),
             detail: p.description.clone(), value: p.id.clone()
@@ -196,7 +201,9 @@ priv fn run_plugin(p: PluginCmd, query: str, paths: Locations) -> str
         "RAYMARCH_ITEMS=${if p.output == .Items { "1" } else { "0" }}",
     ]
     for key in ["PATH", "HOME", "USER", "TASKRC", "TASKDATA", "WAYLAND_DISPLAY", "DISPLAY",
-                "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "LC_ALL", "LANG"] {
+                "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME",
+                "XDG_DATA_DIRS", "XDG_CURRENT_DESKTOP", "KDE_FULL_SESSION", "KDE_SESSION_VERSION",
+                "QT_QPA_PLATFORMTHEME", "LC_ALL", "LANG"] {
         if std.sys.Env.var(key) is .Some(val) { env.push("$key=$val") }
     }
     let timeout = if p.timeout == 0 { 30u64 } else { p.timeout }
@@ -276,9 +283,13 @@ priv fn decode_plugin_items(text: str) -> Vec<Item> fails { Problem } {
             if !actions[0].copy.is_empty() { actions[0].copy.clone() } else { actions[0].url.clone() }
         } else if !entry.url.is_empty() { entry.url.clone() } else { entry.title.clone() }
         let sub = if entry.detail.is_empty() { entry.url.clone() } else { entry.detail.clone() }
-        rows.push(indexed(Item {
+        let row = indexed(Item {
             kind: .PluginItem, title: display, detail: sub, value, actions
-        }))
+        })
+        if !row.detail.is_empty() {
+            row.search = "${row.search} ${std.text.lower(row.detail)}"
+        }
+        rows.push(move row)
     }
     rows
 }

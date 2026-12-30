@@ -266,3 +266,67 @@ return {
         assert total(s.page) == 0
     }
 }
+
+test "hidden hide-output plugin command stays out of root search and hides on run" {
+    provide { std.sys.Host, Desktop } {
+        let .Ok(dir) = try std.r#test.TempDir.with_prefix("raymarch-hide-plugin-") else {
+            assert false; return
+        }
+        defer { let _ = try dir.close() }
+        let plugin_file = std.path.join(dir.path(), "kde.lua")
+        let src = """
+--[[raymarch
+name = "KDE Demo"
+
+[commands.list]
+name = "KDE Demo: List"
+output = "items"
+
+[commands.open]
+name = "KDE Demo: Open"
+output = "hide"
+hidden = true
+]]
+return {
+    list = function()
+        return {
+            {title = "Bluetooth", detail = "Manage Bluetooth devices · kcm_bluetooth", actions = {
+                {title = "Open", command = "plugin:kde:open", query = "kcm_bluetooth"},
+            }},
+        }
+    end,
+    open = function(q)
+        assert(q == "kcm_bluetooth")
+        return ""
+    end,
+}
+"""
+        let _ = try std.sys.write_text(plugin_file, src)
+        let .Ok(plugins) = try parse_plugin_header(plugin_file, "kde", src) else {
+            assert false; return
+        }
+        assert plugins.len() == 2
+        assert !plugins[0].hidden
+        assert plugins[1].hidden
+        assert plugins[1].output == .Hide
+        let root_items = plugin_rows(plugins)
+        assert root_items.len() == 1
+        assert root_items[0].id == "plugin:kde:list"
+
+        let paths = Locations {
+            home: dir.path(),
+            config: std.path.join(dir.path(), "config.toml"),
+            data: dir.path(),
+            app_dirs: [],
+        }
+        let s = State { paths, config: Config {}, history: History {}, page: Page {}, plugins }
+        let _ = open_plugin(mut s, s.plugins[0])
+        assert total(s.page) == 1
+        // Searching by detail (module ID) matches plugin items.
+        s.page.query = "kcm_bluetooth"
+        filter_page(mut s.page, s.config, s.paths.home)
+        assert total(s.page) == 1
+        let effect = handle(mut s, .Activate)
+        assert effect is .Hide
+    }
+}

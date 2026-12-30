@@ -168,6 +168,10 @@ priv fn exec_plugin(mut s: State, cmd: PluginCmd, query: str) -> Effect
             let text = output.trim()
             return .Notify { title: cmd.name.clone(), text: if text.is_empty() { "Done" } else { text.clone() }, id: cmd.id.clone() }
         }
+        .Hide => {
+            remember(mut s, cmd.id)
+            return .Hide
+        }
         .Items => {
             let rows = decode_plugin_items(output) catch {
                 Problem { message } => { s.page.message = message.clone(); return .None }
