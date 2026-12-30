@@ -39,14 +39,33 @@ local function file_exists(path)
     return false
 end
 
-local function task_argv(args)
+local function find_taskrc()
     local rc = os.getenv("TASKRC")
-    if not rc or rc == "" then
-        local home = os.getenv("HOME") or ""
-        rc = home ~= "" and (home .. "/.taskrc") or ""
+    if rc and rc ~= "" then
+        return file_exists(rc) and rc or nil, true
     end
+    local home = os.getenv("HOME") or ""
+    if home ~= "" and file_exists(home .. "/.taskrc") then
+        return home .. "/.taskrc", false
+    end
+    local xdg = os.getenv("XDG_CONFIG_HOME")
+    if not xdg or xdg == "" then
+        xdg = home ~= "" and (home .. "/.config") or ""
+    end
+    if xdg ~= "" and file_exists(xdg .. "/task/taskrc") then
+        return xdg .. "/task/taskrc", false
+    end
+    return nil, false
+end
+
+local function task_argv(args)
+    local rc, from_env = find_taskrc()
     local argv = {"task"}
-    if not file_exists(rc) then argv[#argv + 1] = "rc:/dev/null" end
+    if not rc then
+        argv[#argv + 1] = "rc:/dev/null"
+    elseif not from_env then
+        argv[#argv + 1] = "rc:" .. rc
+    end
     argv[#argv + 1] = "rc.confirmation=off"
     argv[#argv + 1] = "rc.verbose=nothing"
     for i = 1, #args do argv[#argv + 1] = args[i] end

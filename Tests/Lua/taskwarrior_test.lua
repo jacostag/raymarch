@@ -91,4 +91,32 @@ assert(json_out:find('"title":"Done","command":"plugin:taskwarrior:done","query"
 assert(json_out:find('"title":"Delete","command":"plugin:taskwarrior:delete","query":"u7"', 1, true), "expected Delete action in JSON: " .. json_out)
 assert(json_out:find('"title":"Copy UUID","copy":"u7"', 1, true), "expected Copy UUID action in JSON: " .. json_out)
 
+-- 4. XDG_CONFIG_HOME/task/taskrc is detected when TASKRC and ~/.taskrc are absent.
+local xdg_tmp = assert(io.popen("mktemp -d", "r")):read("l")
+assert(os.execute("mkdir -p '" .. xdg_tmp .. "/xdg/task' '" .. xdg_tmp .. "/home'"))
+local xdg_rc = xdg_tmp .. "/xdg/task/taskrc"
+local rcf = assert(io.open(xdg_rc, "w"))
+rcf:write("# xdg taskrc\n")
+rcf:close()
+local fake_task2 = xdg_tmp .. "/task"
+local f2 = assert(io.open(fake_task2, "w"))
+f2:write('#!/bin/sh\nprintf \'%s\\n\' "$@" > "' .. xdg_tmp .. '/argv"\necho \'[]\'\n')
+f2:close()
+assert(os.execute("chmod +x '" .. fake_task2 .. "'"))
+local ok3, _, err3 = run_runner({
+    RAYMARCH_LUA_FILE = "plugins/taskwarrior.lua",
+    RAYMARCH_COMMAND_ID = "plugin:taskwarrior:list",
+    RAYMARCH_ITEMS = "1",
+    PATH = xdg_tmp .. ":" .. (os.getenv("PATH") or ""),
+    HOME = xdg_tmp .. "/home",
+    XDG_CONFIG_HOME = xdg_tmp .. "/xdg",
+    TASKRC = "",
+}, "plugins/taskwarrior.lua")
+local argv_f = assert(io.open(xdg_tmp .. "/argv", "r"))
+local argv_text = argv_f:read("a")
+argv_f:close()
+assert(os.execute("rm -rf '" .. xdg_tmp .. "'"))
+assert(ok3, "xdg taskrc runner call failed: " .. tostring(err3))
+assert(argv_text:find("rc:" .. xdg_rc, 1, true), "expected rc:" .. xdg_rc .. " in argv: " .. argv_text)
+
 print("taskwarrior Lua tests passed")
