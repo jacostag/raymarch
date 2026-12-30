@@ -25,8 +25,8 @@ local plugin = assert(dofile("plugins/taskwarrior.lua"))
 local last_argv
 local stub_output = [[
 [
-  {"id":2,"uuid":"bbbbbbbb-2222-2222-2222-222222222222","description":"Second","urgency":1.5,"project":"home"},
-  {"id":1,"uuid":"aaaaaaaa-1111-1111-1111-111111111111","description":"Pay \"rent\" \u00e9","urgency":8.2,"due":"20261231T235959Z"}
+  {"id":2,"uuid":"bbbbbbbb-2222-2222-2222-222222222222","description":"Second","urgency":8.2,"project":"home"},
+  {"id":1,"uuid":"aaaaaaaa-1111-1111-1111-111111111111","description":"Pay \"rent\" \u00e9","urgency":1.5,"due":"20261231T235959Z"}
 ]
 ]]
 local api = {
@@ -38,7 +38,7 @@ local api = {
 
 local rows = plugin.list("", api)
 assert(#rows == 2, "expected 2 rows")
-assert(rows[1].label == "#1", "expected highest urgency first")
+assert(rows[1].label == "#1", "expected lowest id first")
 assert(rows[1].title == 'Pay "rent" é', "expected decoded JSON string + unicode")
 assert(rows[1].detail == "due 2026-12-31", "expected formatted due date")
 assert(#rows[1].actions == 5)

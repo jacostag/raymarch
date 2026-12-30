@@ -210,8 +210,6 @@ local function list_tasks(_, api)
     local tasks = decode_json(raw)
     if type(tasks) ~= "table" then error("Expected a JSON array from task export") end
     table.sort(tasks, function(a, b)
-        local ua, ub = tonumber(a.urgency) or 0, tonumber(b.urgency) or 0
-        if ua ~= ub then return ua > ub end
         return (tonumber(a.id) or 0) < (tonumber(b.id) or 0)
     end)
     local rows = {}
