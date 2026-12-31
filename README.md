@@ -251,6 +251,17 @@ max_results = 8
   a link. Choose **Use configured aliases** in Actions to remove a local
   override and use the TOML entries again.
 
+## Community plugins
+
+For ready-to-use Lua plugins (media controls, 1Password, Bitwarden, clipboard/Klipper, calendar, wallpaper, zoxide, Taskwarrior, KDE Settings, Power, and dual-mode macOS/Linux helpers), see [awesome-raymarch-plugins](https://github.com/jacostag/awesome-raymarch-plugins).
+
+Install into `~/.local/share/raymarch/plugins/`:
+
+```sh
+git clone https://github.com/jacostag/awesome-raymarch-plugins.git
+cp -r awesome-raymarch-plugins/plugins/* ~/.local/share/raymarch/plugins/
+```
+
 ## Scope of this branch
 
 [Sources/Palette](Sources/Palette) and [Sources/RayBlood](Sources/RayBlood)
